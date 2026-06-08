@@ -47,25 +47,35 @@ class ViolencesController extends Controller
     }
 
     public function viewviolences(Request $request)
-    {
-        $nationalites = ['Camerounaise', 'Gabonaise', 'Tchadienne', 'Centrafricaine', 'Congolaise', 'Nigeriane', 'Malienne', 'Ivorienne', 'Autre'];
-        $user = auth()->user();
-        if (!$user) return redirect()->route('login');
-        $query = Violences::with(['nature', 'collecte', 'user'])
-            ->when($user->profil !== 'Administrateur', function ($q) use ($user) {
-                return $q->where('user_id', $user->id);
-            });
+{
+    $nationalites = ['Camerounaise', 'Gabonaise', 'Tchadienne', 'Centrafricaine', 'Congolaise', 'Congo Brazzaville', 'Guinée équatoriale'];
+    $user = auth()->user();
+    
+    if (!$user) return redirect()->route('login');
 
-        $violences = $this->applyFilters($query, $request)->latest()->paginate(10);
+    // 1. On prépare la requête de base avec les relations
+    $query = Violences::with(['nature', 'collecte', 'user']);
 
-        return view('violences', compact('violences', 'nationalites'));
+    // 2. Logique de restriction :
+    // Si l'utilisateur N'EST PAS Super_Admin, on restreint à son user_id
+    if ($user->profil !== 'Super_admin') {
+        $query->where('user_id', $user->id);
     }
+
+    // 3. Application des filtres de recherche, tri et pagination
+    $violences = $this->applyFilters($query, $request)
+        ->latest()
+        ->paginate(5)
+        ->withQueryString(); 
+
+    return view('violences', compact('violences', 'nationalites'));
+}
 
     public function addViolences()
     {
         $natures = Nature::all();
         $collectes = Collecte::all();
-        $nationalites = ['Camerounaise', 'Gabonaise', 'Tchadienne', 'Centrafricaine', 'Congolaise', 'Nigériane', 'Ghanéenne', 'Ivoirienne', 'Sénégalaise', 'Malienne', 'Burkinabè', 'Béninoise', 'Togolaise', 'Guinéenne'];
+        $nationalites = ['Camerounaise', 'Gabonaise', 'Tchadienne', 'Centrafricaine', 'Congolaise', 'Congo Brazzaville', 'Guinée équatoriale'];
 
         $this->logActivity('Consultation', null, "Accès au formulaire d'ajout");
 
@@ -119,7 +129,8 @@ class ViolencesController extends Controller
         $natures = Nature::all();
         $collectes = Collecte::all();
         $statuses = ['Victime', 'Temoin', 'DDH'];
-        $nationalites = ['Camerounaise', 'Gabonaise', 'Tchadienne', 'Centrafricaine', 'Congolaise', 'Nigeriane', 'Malienne', 'Ivorienne', 'Autre'];
+        $nationalites = ['Camerounaise', 'Gabonaise', 'Tchadienne', 'Centrafricaine', 'Congolaise', 'Congo Brazzaville', 'Guinée équatoriale'];
+
 
         $this->logActivity('Consultation', $violence->id, "Ouverture édition pour ID: " . $violence->code);
 
@@ -207,15 +218,15 @@ class ViolencesController extends Controller
 
         // handle files
         if ($request->hasFile('fichie1')) {
-            $validated['fichie1'] = $request->file('fichie1')->store('violences', 'public');
+            $validated['fichier1'] = $request->file('fichie1')->store('violences', 'public');
         }
 
         if ($request->hasFile('fichie2')) {
-            $validated['fichie2'] = $request->file('fichie2')->store('violences', 'public');
+            $validated['fichier2'] = $request->file('fichie2')->store('violences', 'public');
         }
 
         if ($request->hasFile('fichie3')) {
-            $validated['fichie3'] = $request->file('fichie3')->store('violences', 'public');
+            $validated['fichier3'] = $request->file('fichie3')->store('violences', 'public');
         }
 
         $violence = Violences::create($validated);
@@ -274,7 +285,7 @@ class ViolencesController extends Controller
         Log::info(sprintf("%s: the val : %s", __METHOD__, json_encode($validated)));
         Log::info(sprintf("%s: the val : %s", __METHOD__, json_encode($request->all())));
         $violence->update($validated);
-        
+
         $this->logActivity('Modification API', $violence->id, "Mise à jour via API du code : $code");
 
         return response()->json($violence->loadMissing('nature', 'collecte'));
@@ -297,7 +308,7 @@ class ViolencesController extends Controller
         if (isset($validated['code'])) {
             $violences = $violences->where('code', $validated['code']);
         }
-        $violences = $violences->paginate(20);
+        $violences = $violences->paginate(500);
 
         return response()->json([
             'current_page' => $violences->currentPage(),

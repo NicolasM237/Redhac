@@ -51,7 +51,7 @@ class DatabaseSeeder extends Seeder
                 'prenom' => 'Marcel',
                 'telephone' => '699000000',
                 'adresse' => 'Douala',
-                'profil' => 'Administrateur',
+                'profil' => 'Super_admin',
                 'password' => Hash::make('marcel237.com')
             ]
         );
